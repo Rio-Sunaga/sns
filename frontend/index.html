@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nightcap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&family=Alex+Brush&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #14101B;
+    --surface: #1E1826;
+    --surface-2: #271F30;
+    --ink: #F1E9F0;
+    --muted: #9C8AA5;
+    --line: #362C42;
+    --accent: #9B3FC4;
+    --accent-hover: #B455DC;
+    --accent-glow: rgba(155, 63, 196, 0.45);
+    --accent-wash: #2A1E33;
+    --danger: #E0637A;
+    --music: #7C5CFF;
+    --whiskey: #C9973E;
+    --mahjong: #3FA796;
+    --video: #D6437A;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .display {
+    font-family: 'Playfair Display', serif;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.01em;
+    margin: 0;
+  }
+
+  .wordmark-title {
+    font-family: 'Alex Brush', cursive;
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--ink);
+    text-shadow: 0 0 24px var(--accent-glow);
+    margin: 0;
+  }
+
+  .mono {
+    font-family: 'IBM Plex Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  a { color: inherit; }
+
+  button {
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- layout ---------- */
+
+  .shell {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  header.top {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+    padding: 28px 0 0;
+  }
+
+  .wordmark {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .account .name { color: var(--muted); }
+
+  .btn {
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: white;
+    font-weight: 500;
+    box-shadow: 0 0 0 rgba(155, 63, 196, 0);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .btn:hover { background: var(--accent-hover); box-shadow: 0 0 18px var(--accent-glow); }
+  .btn.ghost {
+    background: none;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .btn.ghost:hover { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  .btn:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+
+  /* ---------- tabs ---------- */
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+  }
+
+  nav.tabs button {
+    padding: 10px 4px;
+    margin-right: 18px;
+    font-size: 14px;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+
+  nav.tabs button.active {
+    color: var(--ink);
+    border-bottom-color: var(--accent);
+    box-shadow: 0 1px 8px var(--accent-glow);
+    font-weight: 500;
+  }
+
+  /* ---------- composer ---------- */
+
+  .composer {
+    margin: 20px 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .composer textarea {
+    width: 100%;
+    border: none;
+    resize: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink);
+    min-height: 60px;
+    background: transparent;
+  }
+  .composer textarea::placeholder { color: var(--muted); }
+
+  .composer .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 10px 0 14px;
+  }
+
+  .chip {
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    transition: all 0.15s ease;
+  }
+  .chip.selected {
+    color: white;
+    border-color: transparent;
+  }
+
+  .composer .row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ---------- feed ---------- */
+
+  .card {
+    display: flex;
+    gap: 12px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .card .stripe {
+    width: 3px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    align-self: stretch;
+  }
+
+  .card .body { flex: 1; min-width: 0; }
+
+  .card .meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+
+  .card .author {
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    padding: 0;
+  }
+  .card .author:hover { color: var(--accent); text-decoration: underline; }
+
+  .avatar {
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+  .avatar-fallback {
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .card .meta { align-items: center; }
+  .avatar-upload {
+    position: relative;
+    cursor: pointer;
+  }
+  .avatar-upload .avatar,
+  .avatar-upload .avatar-fallback {
+    transition: opacity 0.15s ease;
+  }
+  .avatar-upload:hover .avatar,
+  .avatar-upload:hover .avatar-fallback {
+    opacity: 0.7;
+  }
+  .card .time { color: var(--muted); font-size: 12px; }
+
+  .card .tag {
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: white;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+
+  .card .content {
+    font-size: 15px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .card .actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .card .actions button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    transition: color 0.15s ease;
+  }
+  .card .actions button:hover { color: var(--ink); }
+  .card .actions button.on { color: var(--accent); font-weight: 500; }
+  .card .actions button.on.down { color: var(--danger); }
+  .card .actions .report-btn { margin-left: auto; }
+  .card .actions .report-btn.on { color: var(--danger); }
+
+  /* ---------- empty / loading ---------- */
+
+  .empty {
+    padding: 60px 0;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty .display { font-size: 18px; color: var(--ink); margin-bottom: 6px; }
+  .empty p { font-size: 13px; margin: 0; }
+
+  .skeleton {
+    height: 70px;
+    border-radius: var(--radius);
+    background: linear-gradient(90deg, var(--line) 25%, var(--surface-2) 37%, var(--line) 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+    margin: 14px 0;
+  }
+  @keyframes shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+  }
+
+  /* ---------- auth overlay ---------- */
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 7, 15, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 0 60px rgba(155, 63, 196, 0.18);
+  }
+
+  .auth-card .display { font-size: 20px; margin-bottom: 4px; }
+  .auth-card .sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .field input:focus-visible { border-color: var(--accent); }
+
+  .auth-card .btn { width: 100%; padding: 11px; font-size: 14px; margin-top: 6px; }
+
+  .switch-mode {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .switch-mode button { color: var(--accent); font-weight: 500; }
+
+  .close-x {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+  .auth-card { position: relative; }
+
+  /* profile modal */
+  .profile-card { max-width: 420px; }
+  .profile-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .profile-head .display { font-size: 22px; }
+  .profile-username { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .profile-counts {
+    display: flex;
+    gap: 18px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .profile-counts b { color: var(--ink); font-family: 'IBM Plex Mono', monospace; }
+  .profile-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .fav-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .fav-item:last-child { border-bottom: none; }
+  .profile-empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+
+  .profile-bio {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--muted);
+    margin: -4px 0 18px;
+  }
+
+  .edit-profile {
+    margin: 14px 0 18px;
+    padding: 16px;
+    background: var(--surface-2);
+    border-radius: 10px;
+  }
+  .edit-profile textarea {
+    width: 100%;
+    min-height: 70px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    resize: none;
+  }
+
+  /* report modal */
+  .report-card { max-width: 340px; }
+  .report-card textarea {
+    width: 100%;
+    min-height: 80px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    resize: none;
+    margin-bottom: 14px;
+  }
+
+  .form-error {
+    font-size: 13px;
+    color: var(--danger);
+    margin-bottom: 12px;
+    display: none;
+  }
+
+  /* ---------- toast ---------- */
+
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 20px var(--accent-glow);
+    padding: 11px 20px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.25s ease;
+    pointer-events: none;
+    z-index: 200;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton { animation: none; }
+    #toast { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="top">
+    <div class="wordmark">
+      <div>
+        <h1 class="wordmark-title">Nightcap</h1>
+      </div>
+      <div class="account" id="accountArea"></div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+
+  <div id="composerArea"></div>
+  <main id="feed">
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+    <div class="skeleton"></div>
+  </main>
+</div>
+
+<div id="authOverlay"></div>
+<div id="toast"></div>
+
+<script>
+const API_BASE = "http://localhost:8000";
+
+const CATEGORY_META = {
+  music:   { label: "Music",   color: "var(--music)" },
+  whiskey: { label: "Whisky",  color: "var(--whiskey)" },
+  mahjong: { label: "Mahjong", color: "var(--mahjong)" },
+  video:   { label: "Film",    color: "var(--video)" },
+};
+
+const state = {
+  accessToken: null,
+  refreshToken: null,
+  user: null,          // { id, username, display_name, ... }
+  categories: [],       // [{id, name, slug}]
+  activeTab: "music",    // slug or "following"
+  selectedCategoryIds: new Set(),
+};
+
+// ---------- API helper ----------
+
+async function api(path, options = {}, retry = true) {
+  const headers = options.headers || {};
+  if (state.accessToken) headers["Authorization"] = `Bearer ${state.accessToken}`;
+  // FormData(ファイルアップロード)の場合はブラウザに境界線付きContent-Typeを
+  // 自動設定させる必要があるため、ここでは明示的に付けない。
+  if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+
+  const res = await fetch(API_BASE + path, { ...options, headers });
+
+  if (res.status === 401 && retry && state.refreshToken) {
+    const refreshed = await tryRefresh();
+    if (refreshed) return api(path, options, false);
+  }
+  return res;
+}
+
+async function tryRefresh() {
+  try {
+    const res = await fetch(API_BASE + "/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: state.refreshToken }),
+    });
+    if (!res.ok) { logout(); return false; }
+    const data = await res.json();
+    state.accessToken = data.access_token;
+    state.refreshToken = data.refresh_token;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------- toast ----------
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+// ---------- rendering: header ----------
+
+function renderAccount() {
+  const el = document.getElementById("accountArea");
+  if (state.user) {
+    el.innerHTML = `
+      <button type="button" class="avatar-mini" id="myAvatarBtn" style="display:flex;align-items:center;gap:8px;">
+        ${avatarHtml(state.user, 26)}
+        <span class="name">@${escapeHtml(state.user.username)}</span>
+      </button>
+      <button type="button" class="btn ghost" id="logoutBtn">Log out</button>
+    `;
+    document.getElementById("logoutBtn").onclick = logout;
+    document.getElementById("myAvatarBtn").onclick = () => openProfile(state.user.id);
+  } else {
+    el.innerHTML = `<button type="button" class="btn" id="loginBtn">Log in</button>`;
+    document.getElementById("loginBtn").onclick = () => openAuth("login");
+  }
+}
+
+function renderTabs() {
+  const el = document.getElementById("tabs");
+  const tabs = state.categories.map(c => ({ slug: c.slug, label: CATEGORY_META[c.slug]?.label || c.name }));
+  tabs.push({ slug: "following", label: "Following" });
+
+  el.innerHTML = tabs.map(t => `
+    <button type="button" data-slug="${t.slug}" class="${state.activeTab === t.slug ? "active" : ""}">${t.label}</button>
+  `).join("");
+
+  el.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => {
+      if (btn.dataset.slug === "following" && !state.user) {
+        toast("Log in to see your Following feed");
+        openAuth("login");
+        return;
+      }
+      state.activeTab = btn.dataset.slug;
+      renderTabs();
+      loadFeed();
+    };
+  });
+}
+
+// ---------- composer ----------
+
+function renderComposer() {
+  const el = document.getElementById("composerArea");
+  if (!state.user) { el.innerHTML = ""; return; }
+
+  el.innerHTML = `
+    <div class="composer">
+      <textarea id="postContent" placeholder="Tonight's pour, tonight's round, tonight's discovery?" maxlength="2000"></textarea>
+      <div class="chips" id="postChips"></div>
+      <div class="row">
+        <button type="button" class="btn" id="submitPost">Post</button>
+      </div>
+    </div>
+  `;
+
+  const chips = document.getElementById("postChips");
+  chips.innerHTML = state.categories.map(c => `
+    <button type="button" class="chip" data-id="${c.id}" style="--chip-color:${CATEGORY_META[c.slug]?.color || "var(--accent)"}">
+      ${CATEGORY_META[c.slug]?.label || c.name}
+    </button>
+  `).join("");
+
+  chips.querySelectorAll(".chip").forEach(chip => {
+    chip.onclick = () => {
+      const id = chip.dataset.id;
+      if (state.selectedCategoryIds.has(id)) {
+        state.selectedCategoryIds.delete(id);
+        chip.classList.remove("selected");
+        chip.style.background = "";
+      } else {
+        state.selectedCategoryIds.add(id);
+        chip.classList.add("selected");
+        chip.style.background = chip.style.getPropertyValue("--chip-color");
+      }
+    };
+  });
+
+  document.getElementById("submitPost").onclick = submitPost;
+}
+
+async function submitPost() {
+  const textarea = document.getElementById("postContent");
+  const content = textarea.value.trim();
+  if (!content) { toast("Write something first"); return; }
+
+  const btn = document.getElementById("submitPost");
+  btn.disabled = true;
+
+  try {
+    const res = await api("/posts", {
+      method: "POST",
+      body: JSON.stringify({
+        content,
+        category_ids: Array.from(state.selectedCategoryIds),
+        image_urls: [],
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      toast(err.detail || "Couldn't publish that post");
+      return;
+    }
+
+    textarea.value = "";
+    state.selectedCategoryIds.clear();
+    renderComposer();
+    toast("Posted");
+    if (state.activeTab !== "following") loadFeed();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------- feed ----------
+
+function timeAgo(iso) {
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function avatarHtml(user, size) {
+  const s = `width:${size}px;height:${size}px;`;
+  if (user.avatar_url) {
+    return `<img class="avatar" style="${s}" src="${API_BASE}${user.avatar_url}" alt="">`;
+  }
+  const initial = (user.display_name || user.username || "?").charAt(0);
+  return `<div class="avatar-fallback" style="${s}font-size:${Math.round(size * 0.42)}px;">${escapeHtml(initial)}</div>`;
+}
+
+async function loadFeed() {
+  const feed = document.getElementById("feed");
+  feed.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>`;
+
+  const path = state.activeTab === "following"
+    ? "/timeline/following"
+    : `/timeline/category/${state.activeTab}`;
+
+  try {
+    const res = await api(path);
+    if (!res.ok) {
+      feed.innerHTML = `<div class="empty"><div class="display">Couldn't load the feed</div><p>Please try again in a moment</p></div>`;
+      return;
+    }
+    const data = await res.json();
+    renderFeed(data.items);
+  } catch {
+    feed.innerHTML = `<div class="empty"><div class="display">Can't reach the server</div><p>Check that uvicorn is running</p></div>`;
+  }
+}
+
+function renderFeed(items) {
+  const feed = document.getElementById("feed");
+
+  if (!items.length) {
+    feed.innerHTML = `
+      <div class="empty">
+        <div class="display">Nothing here yet</div>
+        <p>${state.activeTab === "following" ? "Follow someone whose taste you trust" : "Be the first to post"}</p>
+      </div>`;
+    return;
+  }
+
+  feed.innerHTML = items.map(post => {
+    const primarySlug = post.category_slugs[0];
+    const stripeColor = CATEGORY_META[primarySlug]?.color || "var(--line)";
+    const tags = post.category_slugs.map(s =>
+      `<span class="tag" style="background:${CATEGORY_META[s]?.color || "var(--muted)"}">${CATEGORY_META[s]?.label || s}</span>`
+    ).join("");
+
+    return `
+      <article class="card" data-post-id="${post.id}">
+        <div class="stripe" style="background:${stripeColor}; box-shadow:0 0 10px ${stripeColor}"></div>
+        <div class="body">
+          <div class="meta">
+            ${avatarHtml(post.author, 24)}
+            <button type="button" class="author" data-user-id="${post.author.id}">${escapeHtml(post.author.display_name)}</button>
+            <span class="time mono">${timeAgo(post.created_at)}</span>
+            ${tags}
+          </div>
+          <div class="content">${escapeHtml(post.content)}</div>
+          <div class="actions">
+            <button type="button" class="fav-btn" title="Favourite">♡ <span class="mono">${post.favorite_count}</span></button>
+            <button type="button" class="up-btn" title="Rate up">↑ <span class="mono">${post.high_rating_count}</span></button>
+            <button type="button" class="down-btn" title="Rate down">↓ <span class="mono">${post.low_rating_count}</span></button>
+            <button type="button" class="report-btn" title="Report">⚑</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  feed.querySelectorAll(".author").forEach(btn => {
+    btn.onclick = () => openProfile(btn.dataset.userId);
+  });
+  feed.querySelectorAll(".report-btn").forEach(btn => {
+    btn.onclick = () => openReport(btn.closest(".card").dataset.postId);
+  });
+  feed.querySelectorAll(".fav-btn").forEach(btn => {
+    btn.onclick = () => handleFavorite(btn.closest(".card").dataset.postId, btn);
+  });
+  feed.querySelectorAll(".up-btn").forEach(btn => {
+    btn.onclick = () => handleRating(btn.closest(".card").dataset.postId, true, btn);
+  });
+  feed.querySelectorAll(".down-btn").forEach(btn => {
+    btn.onclick = () => handleRating(btn.closest(".card").dataset.postId, false, btn);
+  });
+}
+
+async function handleFavorite(postId, btn) {
+  if (!state.user) { openAuth("login"); return; }
+  const isOn = btn.classList.contains("on");
+  const method = isOn ? "DELETE" : "PUT";
+  const res = await api(`/posts/${postId}/favorite`, {
+    method,
+    body: isOn ? undefined : JSON.stringify({ is_public: true }),
+  });
+  if (res.ok) {
+    btn.classList.toggle("on");
+    toast(isOn ? "Removed from favourites" : "Added to favourites");
+  } else {
+    toast("That didn't work");
+  }
+}
+
+async function handleRating(postId, isPositive, btn) {
+  if (!state.user) { openAuth("login"); return; }
+  const isOn = btn.classList.contains("on");
+  const method = isOn ? "DELETE" : "PUT";
+  const res = await api(`/posts/${postId}/ratings`, {
+    method,
+    body: isOn ? undefined : JSON.stringify({ value: isPositive }),
+  });
+  if (res.ok) {
+    toast(isOn ? "Rating withdrawn" : "Rated");
+    loadFeed();
+  } else {
+    const err = await res.json().catch(() => ({}));
+    toast(err.detail || "That didn't work");
+  }
+}
+
+// ---------- profile modal ----------
+
+async function openProfile(userId) {
+  const overlay = document.getElementById("authOverlay");
+  overlay.innerHTML = `
+    <div class="overlay" id="overlayBg">
+      <div class="auth-card profile-card">
+        <button type="button" class="close-x" id="closeAuth">&times;</button>
+        <div class="skeleton"></div>
+      </div>
+    </div>
+  `;
+  document.getElementById("closeAuth").onclick = closeAuth;
+  document.getElementById("overlayBg").onclick = (e) => { if (e.target.id === "overlayBg") closeAuth(); };
+
+  const [userRes, followersRes, followingRes, favesRes] = await Promise.all([
+    fetch(`${API_BASE}/users/${userId}`),
+    fetch(`${API_BASE}/users/${userId}/followers`),
+    fetch(`${API_BASE}/users/${userId}/following`),
+    fetch(`${API_BASE}/users/${userId}/favorites`),
+  ]);
+
+  if (!userRes.ok) { closeAuth(); toast("Couldn't load that profile"); return; }
+
+  const user = await userRes.json();
+  const followers = followersRes.ok ? await followersRes.json() : [];
+  const following = followingRes.ok ? await followingRes.json() : [];
+  const rawFaves = favesRes.ok ? await favesRes.json() : [];
+  const faves = await enrichFavourites(rawFaves);
+
+  const isSelf = state.user && state.user.id === userId;
+  let isFollowing = false;
+  if (state.user && !isSelf) {
+    const myFollowingRes = await fetch(`${API_BASE}/users/${state.user.id}/following`);
+    if (myFollowingRes.ok) {
+      const myFollowing = await myFollowingRes.json();
+      isFollowing = myFollowing.some(u => u.id === userId);
+    }
+  }
+
+  const card = document.querySelector(".profile-card");
+  card.innerHTML = `
+    <button type="button" class="close-x" id="closeAuth">&times;</button>
+    <div class="profile-head">
+      <div style="display:flex; align-items:center; gap:14px;">
+        ${isSelf
+          ? `<div class="avatar-upload" id="avatarTrigger">${avatarHtml(user, 56)}</div>
+             <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp" style="display:none">`
+          : avatarHtml(user, 56)}
+        <div>
+          <div class="display">${escapeHtml(user.display_name)}</div>
+          <div class="profile-username">@${escapeHtml(user.username)}</div>
+        </div>
+      </div>
+      ${isSelf ? `<button type="button" class="btn ghost" id="editProfileBtn">Edit profile</button>` : ""}
+      ${isSelf ? "" : `<button type="button" class="btn ${isFollowing ? "ghost" : ""}" id="followToggle">${isFollowing ? "Following" : "Follow"}</button>`}
+    </div>
+    ${isSelf ? `
+      <div class="edit-profile" id="editProfileForm" style="display:none;">
+        <div class="field">
+          <label>Display name</label>
+          <input type="text" id="editDisplayName" value="${escapeHtml(user.display_name)}" maxlength="100">
+        </div>
+        <div class="field">
+          <label>Bio</label>
+          <textarea id="editBio" maxlength="500" placeholder="A line about your tastes...">${escapeHtml(user.bio || "")}</textarea>
+        </div>
+        <button type="button" class="btn" id="saveProfileBtn" style="width:100%;">Save changes</button>
+      </div>
+    ` : ""}
+    ${user.bio ? `<div class="profile-bio">${escapeHtml(user.bio)}</div>` : ""}
+    <div class="profile-counts">
+      <span><b class="mono">${followers.length}</b> followers</span>
+      <span><b class="mono">${following.length}</b> following</span>
+    </div>
+    <div class="profile-section-title">Public favourites</div>
+    ${faves.length
+      ? faves.map(f => `<div class="fav-item">"${escapeHtml((f.content || "").slice(0, 120))}"</div>`).join("")
+      : `<div class="profile-empty">Nothing shared publicly yet</div>`}
+  `;
+
+  document.getElementById("closeAuth").onclick = closeAuth;
+
+  const avatarInput = document.getElementById("avatarInput");
+  if (avatarInput) {
+    avatarInput.onchange = async () => {
+      const file = avatarInput.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await api("/users/me/avatar", { method: "POST", body: formData });
+      if (res.ok) {
+        const updated = await res.json();
+        state.user.avatar_url = updated.avatar_url;
+        toast("Photo updated");
+        renderAccount();
+        openProfile(userId);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast(err.detail || "Couldn't update your photo");
+      }
+    };
+  }
+
+  const editBtn = document.getElementById("editProfileBtn");
+  const editForm = document.getElementById("editProfileForm");
+  if (editBtn && editForm) {
+    editBtn.onclick = () => {
+      editForm.style.display = editForm.style.display === "none" ? "block" : "none";
+    };
+    document.getElementById("saveProfileBtn").onclick = async () => {
+      const display_name = document.getElementById("editDisplayName").value.trim();
+      const bio = document.getElementById("editBio").value.trim();
+      if (!display_name) { toast("Display name can't be empty"); return; }
+
+      const res = await api("/users/me", {
+        method: "PATCH",
+        body: JSON.stringify({ display_name, bio }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        state.user.display_name = updated.display_name;
+        toast("Profile updated");
+        renderAccount();
+        openProfile(userId);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast(err.detail || "Couldn't update your profile");
+      }
+    };
+  }
+
+  const followBtn = document.getElementById("followToggle");
+  if (followBtn) {
+    followBtn.onclick = async () => {
+      if (!state.user) { openAuth("login"); return; }
+      followBtn.disabled = true;
+      const method = isFollowing ? "DELETE" : "PUT";
+      const res = await api(`/users/${userId}/follow`, { method });
+      if (res.ok) {
+        toast(isFollowing ? "Unfollowed" : "Now following");
+        closeAuth();
+      } else {
+        toast("That didn't work");
+        followBtn.disabled = false;
+      }
+    };
+  }
+}
+
+// favourites endpoint returns favourite records, not full post content —
+// fetch each post individually so the modal can show a snippet.
+async function enrichFavourites(faves) {
+  const posts = await Promise.all(
+    faves.map(f => fetch(`${API_BASE}/posts/${f.post_id}`).then(r => r.ok ? r.json() : null))
+  );
+  return faves.map((f, i) => ({ ...f, content: posts[i]?.content || "" }));
+}
+
+// ---------- report modal ----------
+
+function openReport(postId) {
+  if (!state.user) { openAuth("login"); return; }
+
+  const overlay = document.getElementById("authOverlay");
+  overlay.innerHTML = `
+    <div class="overlay" id="overlayBg">
+      <div class="auth-card report-card">
+        <button type="button" class="close-x" id="closeAuth">&times;</button>
+        <div class="display" style="font-size:20px;">Report this post</div>
+        <div class="sub">Tell us what's wrong (optional)</div>
+        <textarea id="reportReason" placeholder="What's the issue?" maxlength="500"></textarea>
+        <button type="button" class="btn" id="submitReport" style="width:100%;">Submit report</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("closeAuth").onclick = closeAuth;
+  document.getElementById("overlayBg").onclick = (e) => { if (e.target.id === "overlayBg") closeAuth(); };
+
+  document.getElementById("submitReport").onclick = async () => {
+    const reason = document.getElementById("reportReason").value.trim();
+    const res = await api(`/posts/${postId}/reports`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || null }),
+    });
+    if (res.ok) {
+      toast("Report submitted");
+      closeAuth();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast(err.detail || "Couldn't submit that report");
+    }
+  };
+}
+
+// ---------- auth overlay ----------
+
+function openAuth(mode) {
+  const overlay = document.getElementById("authOverlay");
+  overlay.innerHTML = authCardHtml(mode);
+  overlay.querySelector(".overlay").style.display = "flex";
+  wireAuthCard(mode);
+}
+
+function closeAuth() {
+  document.getElementById("authOverlay").innerHTML = "";
+}
+
+function authCardHtml(mode) {
+  const isLogin = mode === "login";
+  return `
+    <div class="overlay" id="overlayBg">
+      <div class="auth-card">
+        <button type="button" class="close-x" id="closeAuth">&times;</button>
+        <div class="display">${isLogin ? "Welcome back" : "Delighted to meet you"}</div>
+        <div class="sub">${isLogin ? "Log in to carry on" : "Welcome to Nightcap"}</div>
+        <div class="form-error" id="formError"></div>
+        <form id="authForm">
+          ${!isLogin ? `
+            <div class="field">
+              <label>Display name</label>
+              <input type="text" id="displayName" required maxlength="100">
+            </div>
+            <div class="field">
+              <label>Username (letters &amp; numbers)</label>
+              <input type="text" id="username" required pattern="[a-zA-Z0-9_]+" maxlength="50">
+            </div>
+          ` : ""}
+          <div class="field">
+            <label>Email address</label>
+            <input type="email" id="email" required>
+          </div>
+          <div class="field">
+            <label>Password (8 characters or more)</label>
+            <input type="password" id="password" required minlength="8">
+          </div>
+          <button type="submit" class="btn">${isLogin ? "Log in" : "Create account"}</button>
+        </form>
+        <div class="switch-mode">
+          ${isLogin ? "New here?" : "Already a member?"}
+          <button type="button" id="switchModeBtn">${isLogin ? "Sign up" : "Log in"}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function wireAuthCard(mode) {
+  document.getElementById("closeAuth").onclick = closeAuth;
+  document.getElementById("overlayBg").onclick = (e) => { if (e.target.id === "overlayBg") closeAuth(); };
+  document.getElementById("switchModeBtn").onclick = () => openAuth(mode === "login" ? "signup" : "login");
+
+  document.getElementById("authForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("formError");
+    errorEl.style.display = "none";
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    try {
+      if (mode === "login") {
+        const res = await fetch(API_BASE + "/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) { showError(data.detail || "Couldn't log you in"); return; }
+
+        state.accessToken = data.access_token;
+        state.refreshToken = data.refresh_token;
+        await fetchMe();
+        closeAuth();
+        toast("Logged in");
+        renderAccount();
+        renderComposer();
+        renderTabs();
+      } else {
+        const username = document.getElementById("username").value;
+        const displayName = document.getElementById("displayName").value;
+
+        const res = await fetch(API_BASE + "/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, username, display_name: displayName }),
+        });
+        const data = await res.json();
+        if (!res.ok) { showError(data.detail || "Couldn't create your account"); return; }
+
+        closeAuth();
+        toast("Confirmation email sent. Follow the link to verify your address.");
+      }
+    } catch {
+      showError("Can't reach the server. Check that uvicorn is running.");
+    }
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = "block";
+    }
+  };
+}
+
+async function fetchMe() {
+  const res = await api("/auth/me");
+  if (res.ok) {
+    state.user = await res.json();
+  }
+}
+
+function logout() {
+  state.accessToken = null;
+  state.refreshToken = null;
+  state.user = null;
+  renderAccount();
+  renderComposer();
+  renderTabs();
+  toast("Logged out");
+}
+
+// ---------- boot ----------
+
+// アバターのクリックは、モーダルが再描画されるたびに要素を取り直して
+// onclickを貼り直す方式だと、タイミング次第で貼り忘れるリスクがあるため、
+// document全体で1回だけ登録するイベント委譲方式にしている。
+document.addEventListener("click", (e) => {
+  const trigger = e.target.closest("#avatarTrigger");
+  if (trigger) {
+    console.log("[Nightcap] avatar clicked, opening file picker");
+    const input = document.getElementById("avatarInput");
+    if (input) input.click();
+  }
+});
+
+async function boot() {
+  try {
+    const res = await fetch(API_BASE + "/categories");
+    state.categories = await res.json();
+  } catch {
+    toast("Can't reach the API server (http://localhost:8000)");
+  }
+  renderAccount();
+  renderTabs();
+  renderComposer();
+  loadFeed();
+}
+
+boot();
+</script>
+</body>
+</html>
