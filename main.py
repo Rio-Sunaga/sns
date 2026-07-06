@@ -3,6 +3,7 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from config import settings
@@ -10,8 +11,6 @@ from routers import auth, categories, favorites, follows, posts, ratings, report
 
 app = FastAPI(title="趣味コミュニティ型SNS API")
 
-# 開発用のフロントエンド(ブラウザ)からAPIを呼べるようにする。
-# 本番では allow_origins を実際のフロントエンドのURLに限定すること。
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -20,7 +19,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# アップロードされたプロフィール画像などを配信する
 os.makedirs(os.path.join(settings.upload_dir, "avatars"), exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 
@@ -38,3 +36,8 @@ app.include_router(timeline.router)
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+@app.get("/")
+def serve_frontend():
+    return FileResponse("frontend/index.html")
