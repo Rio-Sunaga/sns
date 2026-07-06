@@ -19,7 +19,7 @@ config = context.config
 # 以前はos.environを直接見ていたが、それだと.envファイルの内容が
 # シェルの環境変数にexportされていない限り読み込まれず、
 # sqlalchemy.urlが空のままになってしまっていた。
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", settings.sqlalchemy_database_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
