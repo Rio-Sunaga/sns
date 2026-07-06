@@ -533,7 +533,10 @@
 <div id="toast"></div>
 
 <script>
-const API_BASE = "http://localhost:8000";
+// フロントエンドはAPIサーバー自身から配信される前提のため、
+// API_BASEは空文字(相対パス)にしている。ローカル開発でも
+// file://で直接開くのではなく、http://localhost:8000/ にアクセスして使う。
+const API_BASE = "";
 
 const CATEGORY_META = {
   music:   { label: "Music",   color: "var(--music)" },
@@ -569,6 +572,8 @@ async function api(path, options = {}, retry = true) {
   return res;
 }
 
+const REFRESH_TOKEN_STORAGE_KEY = "nightcap_refresh_token";
+
 async function tryRefresh() {
   try {
     const res = await fetch(API_BASE + "/auth/refresh", {
@@ -580,6 +585,7 @@ async function tryRefresh() {
     const data = await res.json();
     state.accessToken = data.access_token;
     state.refreshToken = data.refresh_token;
+    localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, data.refresh_token);
     return true;
   } catch {
     return false;
@@ -1012,6 +1018,45 @@ async function enrichFavourites(faves) {
   return faves.map((f, i) => ({ ...f, content: posts[i]?.content || "" }));
 }
 
+// ---------- forgot password modal ----------
+
+function openForgotPassword() {
+  const overlay = document.getElementById("authOverlay");
+  overlay.innerHTML = `
+    <div class="overlay" id="overlayBg">
+      <div class="auth-card report-card">
+        <button type="button" class="close-x" id="closeAuth">&times;</button>
+        <div class="display" style="font-size:20px;">Reset your password</div>
+        <div class="sub">We'll email you a link if the address is registered</div>
+        <div class="field">
+          <label>Email address</label>
+          <input type="email" id="forgotEmail" required>
+        </div>
+        <button type="button" class="btn" id="sendResetBtn" style="width:100%;">Send reset link</button>
+        <div id="forgotMsg" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
+      </div>
+    </div>
+  `;
+  document.getElementById("closeAuth").onclick = closeAuth;
+  document.getElementById("overlayBg").onclick = (e) => { if (e.target.id === "overlayBg") closeAuth(); };
+
+  document.getElementById("sendResetBtn").onclick = async () => {
+    const email = document.getElementById("forgotEmail").value.trim();
+    const msg = document.getElementById("forgotMsg");
+    if (!email) { msg.textContent = "Enter your email address first."; return; }
+
+    const res = await fetch(API_BASE + "/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const data = await res.json().catch(() => ({}));
+    msg.textContent = res.ok
+      ? (data.message || "If that email is registered, a reset link is on its way.")
+      : "Something went wrong. Please try again.";
+  };
+}
+
 // ---------- report modal ----------
 
 function openReport(postId) {
@@ -1091,6 +1136,11 @@ function authCardHtml(mode) {
           </div>
           <button type="submit" class="btn">${isLogin ? "Log in" : "Create account"}</button>
         </form>
+        ${isLogin ? `
+          <div class="switch-mode">
+            <button type="button" id="forgotPasswordBtn">Forgot your password?</button>
+          </div>
+        ` : ""}
         <div class="switch-mode">
           ${isLogin ? "New here?" : "Already a member?"}
           <button type="button" id="switchModeBtn">${isLogin ? "Sign up" : "Log in"}</button>
@@ -1104,6 +1154,9 @@ function wireAuthCard(mode) {
   document.getElementById("closeAuth").onclick = closeAuth;
   document.getElementById("overlayBg").onclick = (e) => { if (e.target.id === "overlayBg") closeAuth(); };
   document.getElementById("switchModeBtn").onclick = () => openAuth(mode === "login" ? "signup" : "login");
+
+  const forgotBtn = document.getElementById("forgotPasswordBtn");
+  if (forgotBtn) forgotBtn.onclick = openForgotPassword;
 
   document.getElementById("authForm").onsubmit = async (e) => {
     e.preventDefault();
@@ -1125,6 +1178,7 @@ function wireAuthCard(mode) {
 
         state.accessToken = data.access_token;
         state.refreshToken = data.refresh_token;
+        localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, data.refresh_token);
         await fetchMe();
         closeAuth();
         toast("Logged in");
@@ -1168,6 +1222,7 @@ function logout() {
   state.accessToken = null;
   state.refreshToken = null;
   state.user = null;
+  localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
   renderAccount();
   renderComposer();
   renderTabs();
@@ -1193,8 +1248,16 @@ async function boot() {
     const res = await fetch(API_BASE + "/categories");
     state.categories = await res.json();
   } catch {
-    toast("Can't reach the API server (http://localhost:8000)");
+    toast("Can't reach the API server");
   }
+
+  const savedRefreshToken = localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+  if (savedRefreshToken) {
+    state.refreshToken = savedRefreshToken;
+    const ok = await tryRefresh();
+    if (ok) await fetchMe();
+  }
+
   renderAccount();
   renderTabs();
   renderComposer();
